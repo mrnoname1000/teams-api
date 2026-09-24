@@ -20,7 +20,7 @@ type InteractiveBrowserChannel = "chrome" | "msedge";
 
 export interface ChromiumBrowserLauncher {
   launch(options: {
-    headless: false;
+    headless: boolean;
     channel?: InteractiveBrowserChannel;
   }): Promise<Browser>;
 }
@@ -29,7 +29,7 @@ export interface PersistentBrowserLauncher extends ChromiumBrowserLauncher {
   launchPersistentContext(
     userDataDir: string,
     options: {
-      headless: false;
+      headless: boolean;
       channel?: InteractiveBrowserChannel;
     },
   ): Promise<BrowserContext>;
@@ -190,15 +190,17 @@ export async function launchInteractiveBrowser(
   chromium: ChromiumBrowserLauncher,
   log: LogFunction,
   options?: {
+    headless?: boolean;
     platform?: NodeJS.Platform;
     installBundledChromium?: (log: LogFunction) => void;
   },
 ): Promise<Browser> {
+  const headless = options?.headless ?? false;
   for (const channel of getInteractiveBrowserChannels(options?.platform)) {
     try {
       log(`Trying installed ${formatChannelName(channel)}...`);
       const browser = await chromium.launch({
-        headless: false,
+        headless,
         channel,
       });
       log(
@@ -214,7 +216,7 @@ export async function launchInteractiveBrowser(
 
   try {
     log("Trying Playwright bundled Chromium...");
-    const browser = await chromium.launch({ headless: false });
+    const browser = await chromium.launch({ headless });
     log("Using Playwright bundled Chromium for interactive login.");
     return browser;
   } catch (error) {
@@ -227,7 +229,7 @@ export async function launchInteractiveBrowser(
     installChromium(log);
 
     log("Retrying Playwright bundled Chromium after install...");
-    return chromium.launch({ headless: false });
+    return chromium.launch({ headless });
   }
 }
 
@@ -236,6 +238,7 @@ export async function launchInteractiveBrowserContext(
   log: LogFunction,
   userDataDir: string,
   options?: {
+    headless?: boolean;
     platform?: NodeJS.Platform;
     installBundledChromium?: (log: LogFunction) => void;
   },
@@ -277,15 +280,17 @@ async function attemptLaunchPersistentContext(
   log: LogFunction,
   userDataDir: string,
   options?: {
+    headless?: boolean;
     platform?: NodeJS.Platform;
     installBundledChromium?: (log: LogFunction) => void;
   },
 ): Promise<BrowserContext> {
+  const headless = options?.headless ?? false;
   for (const channel of getInteractiveBrowserChannels(options?.platform)) {
     try {
       log(`Trying installed ${formatChannelName(channel)}...`);
       const context = await chromium.launchPersistentContext(userDataDir, {
-        headless: false,
+        headless,
         channel,
       });
       log(
@@ -303,7 +308,7 @@ async function attemptLaunchPersistentContext(
   try {
     log("Trying Playwright bundled Chromium...");
     const context = await chromium.launchPersistentContext(userDataDir, {
-      headless: false,
+      headless,
     });
     log("Using Playwright bundled Chromium for interactive login.");
     return context;
@@ -318,6 +323,6 @@ async function attemptLaunchPersistentContext(
     installChromium(log);
 
     log("Retrying Playwright bundled Chromium after install...");
-    return chromium.launchPersistentContext(userDataDir, { headless: false });
+    return chromium.launchPersistentContext(userDataDir, { headless });
   }
 }

@@ -35,6 +35,8 @@ interface McpAuthEnvironment {
   TEAMS_DEBUG?: string;
   TEAMS_DEBUG_PORT?: string;
   TEAMS_EMAIL?: string;
+  TEAMS_HEADLESS?: string;
+  TEAMS_HEADLESS_TIMEOUT?: string;
   TEAMS_LOGIN?: string;
   TEAMS_REGION?: string;
   TEAMS_SUBSTRATE_TOKEN?: string;
@@ -47,6 +49,8 @@ interface ResolvedMcpAuthEnvironment {
   debug: boolean;
   debugPort: number;
   email?: string;
+  headless: boolean;
+  headlessTimeoutMs?: number;
   login: boolean;
   region?: string;
   substrateToken?: string;
@@ -95,6 +99,10 @@ function resolveMcpAuthEnvironment(
   environment: McpAuthEnvironment,
 ): ResolvedMcpAuthEnvironment {
   const debugPortValue = getEnvironmentValue(environment, "TEAMS_DEBUG_PORT");
+  const headlessTimeoutValue = getEnvironmentValue(
+    environment,
+    "TEAMS_HEADLESS_TIMEOUT",
+  );
 
   return {
     auto: environment.TEAMS_AUTO === "true",
@@ -102,6 +110,10 @@ function resolveMcpAuthEnvironment(
     debug: environment.TEAMS_DEBUG === "true",
     debugPort: debugPortValue ? Number(debugPortValue) : 9222,
     email: getEnvironmentValue(environment, "TEAMS_EMAIL"),
+    headless: environment.TEAMS_HEADLESS === "true",
+    headlessTimeoutMs: headlessTimeoutValue
+      ? Number(headlessTimeoutValue)
+      : undefined,
     login: environment.TEAMS_LOGIN === "true",
     region: getEnvironmentValue(environment, "TEAMS_REGION"),
     substrateToken: getEnvironmentValue(environment, "TEAMS_SUBSTRATE_TOKEN"),
@@ -254,6 +266,8 @@ export class McpAuthManager<Client extends AuthenticatedTeamsClient> {
         const client = await this.clientFactory.fromInteractiveLogin({
           region: authEnvironment.region,
           email,
+          headless: authEnvironment.headless,
+          headlessTimeoutMs: authEnvironment.headlessTimeoutMs,
           verbose: false,
           log,
         });

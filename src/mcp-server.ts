@@ -15,6 +15,9 @@
  *     TEAMS_EMAIL           — Corporate email (optional; the server prompts the AI agent if needed)
  *     TEAMS_AUTO            — Set to "true" to use auto-login (macOS + FIDO2)
  *     TEAMS_LOGIN           — Set to "true" to use interactive browser login (all platforms)
+ *     TEAMS_HEADLESS        — Set to "true" to start interactive login in headless "new" mode;
+ *                             falls back to a visible window after TEAMS_HEADLESS_TIMEOUT
+ *     TEAMS_HEADLESS_TIMEOUT — Milliseconds before a headless login falls back to visible (default: 30000)
  *     TEAMS_DEBUG_PORT      — Chrome debug port (default: 9222)
  *     TEAMS_TELEMETRY       — Set to "true" to enable full debug telemetry (contributor use)
  *     TEAMS_IMAGE_DESCRIPTION_API_KEY — Optional vision API key for teams_describe_image

@@ -65,6 +65,22 @@ export interface InteractiveLoginOptions {
   region?: string;
   /** Corporate email to pre-fill on the login page (optional). */
   email?: string;
+  /**
+   * Whether to start the browser headlessly (default: false — visible).
+   *
+   * When `true`, the browser launches off-screen. If a cached session in
+   * the persistent browser profile resolves the login automatically, no
+   * window ever appears. If the login does not complete within
+   * `headlessTimeoutMs` (default 30 s), the headless browser is closed
+   * and a visible instance is launched so the user can complete MFA or
+   * passkey prompts.
+   */
+  headless?: boolean;
+  /**
+   * Milliseconds to wait in headless mode before falling back to a
+   * visible browser (default: 30 000). Ignored when headless is false.
+   */
+  headlessTimeoutMs?: number;
   /** Emit progress messages to console (default: false). */
   verbose?: boolean;
   /** Optional structured progress logger. Overrides verbose console logging. */
