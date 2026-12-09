@@ -12,7 +12,9 @@
  * can complete MFA / passkey prompts.
  */
 
+import { existsSync } from "node:fs";
 import type { TeamsToken, InteractiveLoginOptions } from "../types.js";
+import { launchBackgroundBrowser } from "../background-browser.js";
 import { resolveTeamsRegion } from "../region.js";
 import { diagnosePageState } from "./page-diagnostics.js";
 import {
@@ -191,6 +193,24 @@ export async function acquireTokenViaInteractiveLogin(
   // Visible (non-headless) path — either directly requested or headless timed out
   log("Launching browser for interactive login...");
   log(`Using browser profile: ${profileDir}`);
+  if (process.platform === "darwin") {
+    const systemChrome =
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    const executable = existsSync(systemChrome)
+      ? systemChrome
+      : chromium.executablePath();
+    const background = await launchBackgroundBrowser(
+      chromium,
+      profileDir,
+      executable,
+    );
+    try {
+      return await navigateAndCapture(background.context, options, log);
+    } finally {
+      await background.close();
+    }
+  }
+
   const context = await launchInteractiveBrowserContext(
     chromium,
     log,
