@@ -24,6 +24,7 @@
   ],
   "scripts": {
     "build": "tsc --project tsconfig.build.json && node scripts/add-shebangs.js",
+    "prepare": "npm run build",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
