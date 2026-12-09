@@ -18,6 +18,12 @@ import { launchBackgroundBrowser } from "../background-browser.js";
 import { resolveTeamsRegion } from "../region.js";
 import { diagnosePageState } from "./page-diagnostics.js";
 import {
+  createLoginNotification,
+  createPromptDebouncer,
+  detectLoginPrompt,
+} from "./login-notification.js";
+import type { BrowserContext, Page } from "playwright";
+import {
   launchInteractiveBrowserContext,
   getDefaultBrowserProfileDir,
 } from "../browser-runtime.js";
@@ -37,9 +43,43 @@ const DEFAULT_HEADLESS_TIMEOUT_MS = 30_000;
  * Returns the captured token bundle once Teams loads.
  */
 async function navigateAndCapture(
-  context: Awaited<ReturnType<typeof launchInteractiveBrowserContext>>,
+  context: BrowserContext,
   options: InteractiveLoginOptions | undefined,
   log: LogFunction,
+  notify = false,
+): Promise<TeamsToken> {
+  const debounce = createPromptDebouncer(6000);
+  let notification:
+    | Awaited<ReturnType<typeof createLoginNotification>>
+    | undefined;
+  const checkPrompt = async (page: Page) => {
+    if (!notify || !debounce(await detectLoginPrompt(page), Date.now())) return;
+    try {
+      await notification?.close();
+      notification = await createLoginNotification(context, page);
+      log(
+        "Sign-in needs your attention; click the Chrome notification to open it.",
+      );
+    } catch (error) {
+      log(
+        `Could not display sign-in notification: ${(error as Error).message}`,
+      );
+    }
+  };
+  try {
+    return await navigateAndCapturePage(context, options, log, checkPrompt);
+  } finally {
+    await notification
+      ?.close()
+      .catch((error) => log(`Could not close notification: ${error.message}`));
+  }
+}
+
+async function navigateAndCapturePage(
+  context: BrowserContext,
+  options: InteractiveLoginOptions | undefined,
+  log: LogFunction,
+  checkPrompt: (page: Page) => Promise<void>,
 ): Promise<TeamsToken> {
   const existingPages = context.pages();
   const page = existingPages[0] ?? (await context.newPage());
@@ -87,6 +127,7 @@ async function navigateAndCapture(
       break;
     }
     log(`Login progress: ${state.detail}`);
+    await checkPrompt(page);
     await new Promise((resolve) =>
       setTimeout(resolve, PAGE_STATE_POLL_INTERVAL),
     );
@@ -205,7 +246,7 @@ export async function acquireTokenViaInteractiveLogin(
       executable,
     );
     try {
-      return await navigateAndCapture(background.context, options, log);
+      return await navigateAndCapture(background.context, options, log, true);
     } finally {
       await background.close();
     }
